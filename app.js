@@ -396,41 +396,58 @@ async function makeImage(d) {
   return new Promise(ok => out.toBlob(ok, 'image/png'));
 }
 
-// 分享附帶的文字與網址（?ref=share 讓統計看得出是分享進來的）
+// 分享連結：每天有專屬網址，LINE 會顯示當天日曆頁的預覽圖（?ref=share 讓統計看得出是分享進來的）
 const SITE = location.origin + location.pathname.replace(/index\.html$/, '');
+const hasOG = d => typeof OG_RANGE !== 'undefined' && ymd(d) >= OG_RANGE[0] && ymd(d) <= OG_RANGE[1];
+const shareURL = d => SITE + (hasOG(d) ? `d/${ymd(d)}.html` : '') + '?ref=share';
+const ogImage = d => SITE + (hasOG(d) ? `img/og/${ymd(d)}.jpg` : 'img/og.png');
 function shareText(d) {
   const e = entry(d);
-  return `${+d === +today ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`}的一撕：「${e.text}」\n每天撕一頁，看語錄、佛經小語、抽塔羅 👉 ${SITE}?ref=share`;
+  return `${+d === +today ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`}的一撕：「${e.text}」\n點開看今日經句，抽一張今日塔羅 👉 ${shareURL(d)}`;
 }
-async function share() {
-  const btn = $('share');
+function share() {
+  $('shareTitle').textContent = +view === +today ? '分享今天的一撕' : `分享 ${view.getMonth() + 1}/${view.getDate()} 的一撕`;
+  $('ogImg').src = ogImage(view);
+  $('imgBox').hidden = true;
+  $('shareDlg').showModal();
+}
+function flash(btn, msg, back) {
+  btn.textContent = msg;
+  setTimeout(() => (btn.textContent = back), 2500);
+}
+function shareLink() {
+  const text = shareText(view);
+  const btn = $('shareLink');
+  if (navigator.share) {
+    navigator.share({ text }).then(() => { track('share-link', '分享連結'); $('shareDlg').close(); }, err => {
+      if (err.name !== 'AbortError') copyLink(text, btn);
+    });
+  } else copyLink(text, btn);
+}
+function copyLink(text, btn) {
+  const done = ok => { flash(btn, ok ? '已複製 ✓ 到 LINE 貼上吧' : '複製失敗', '分享連結（LINE 推薦）'); if (ok) track('share-link-copy', '複製分享連結'); };
+  if (legacyCopy(text, $('shareDlg'))) return done(true);
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+  else done(false);
+}
+async function shareImage() {
+  const btn = $('shareImage');
   btn.disabled = true;
   try {
     const blob = await makeImage(view);
     const file = new File([blob], `每日一撕-${ymd(view)}.png`, { type: 'image/png' });
-    const text = shareText(view);
-    const data = { files: [file], text };
-    if (navigator.canShare && navigator.canShare(data)) {
-      try { await navigator.share(data); track('share', '分享成功'); return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); track('share', '分享圖片'); $('shareDlg').close(); return; }
       catch (err) { if (err.name === 'AbortError') return; }
     }
     const img = $('shareImg');
     if (img.src) URL.revokeObjectURL(img.src);
     img.src = URL.createObjectURL(blob);
-    $('shareText').textContent = text;
-    $('shareDlg').showModal();
+    $('imgBox').hidden = false;
     track('share-image', '開啟分享圖');
   } finally {
     btn.disabled = false;
   }
-}
-function copyShareText() {
-  const text = $('shareText').textContent;
-  const b = $('copyShare');
-  const done = ok => { b.textContent = ok ? '已複製 ✓' : '複製失敗'; setTimeout(() => (b.textContent = '複製文字＋網址'), 2500); if (ok) track('share-link', '複製分享文字'); };
-  if (legacyCopy(text, $('shareDlg'))) return done(true);
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
-  else done(false);
 }
 
 // ---- 放到桌面 ----
@@ -492,7 +509,8 @@ function copyWidget() {
 $('tear').addEventListener('click', () => tear());
 $('prev').addEventListener('click', prev);
 $('share').addEventListener('click', share);
-$('copyShare').addEventListener('click', copyShareText);
+$('shareLink').addEventListener('click', shareLink);
+$('shareImage').addEventListener('click', shareImage);
 $('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); track('install-open', '打開放到桌面說明'); });
 $('copyWidget').addEventListener('click', copyWidget);
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)));

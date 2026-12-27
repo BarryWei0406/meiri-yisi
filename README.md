@@ -33,3 +33,13 @@ node build.js https://barrywei0406.github.io/meiri-yisi/
 | 今日塔羅 | 22 張大牌，正逆位共 44 種提醒；撕開今天時隨機抽一張，當天固定 | `tarot.js` |
 
 每天第一次打開會先停在昨天那頁，要自己撕掉才會看到今天，同時翻開今日塔羅。
+
+## 分享預覽（每天一張）
+
+按「分享連結」時，網址是 `d/YYYY-MM-DD.html`。LINE／FB 會讀這一頁的預覽資訊，顯示當天日曆頁的預覽圖（`img/og/YYYY-MM-DD.jpg`），使用者點開後會自動轉回首頁。
+
+目前產生到 2027-12-31，超過範圍時改用 `img/og.png`。每年底補下一年：
+
+```
+node make_og.js 2026-12-01 2028-12-31 https://barrywei0406.github.io/meiri-yisi/
+```

@@ -141,11 +141,18 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
 </div>
 
 <dialog id="shareDlg">
-  <h2>今天的一撕</h2>
-  <img id="shareImg" alt="今天的日曆頁圖片">
-  <p style="margin:10px 0 0;font-size:14px;opacity:.8">長按圖片，就能儲存到照片或傳給朋友。也可以把下面這段文字一起貼過去：</p>
-  <p id="shareText" style="margin:8px 0 0;font-size:14px;white-space:pre-wrap;background:color-mix(in srgb,var(--c) 30%,transparent);padding:8px 10px;border-radius:10px;-webkit-user-select:text;user-select:text"></p>
-  <div class="row"><button type="button" id="copyShare">複製文字＋網址</button><button type="button" data-close>關閉</button></div>
+  <h2 id="shareTitle">分享今天的一撕</h2>
+  <img id="ogImg" alt="LINE 會顯示的預覽圖" style="width:100%;aspect-ratio:1200/630;border-radius:12px;display:block;background:var(--c)">
+  <p style="margin:8px 0 0;font-size:14px;opacity:.75">朋友在 LINE 會看到這張預覽，點一下就能打開。</p>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <button type="button" id="shareLink" class="main" style="justify-content:center">分享連結（LINE 推薦）</button>
+    <button type="button" id="shareImage" style="justify-content:center">分享直式長圖（適合 IG）</button>
+  </div>
+  <div id="imgBox" hidden>
+    <img id="shareImg" alt="今天的日曆頁圖片" style="margin-top:12px">
+    <p style="margin:8px 0 0;font-size:14px;opacity:.8">長按圖片，就能儲存到照片或傳給朋友。</p>
+  </div>
+  <div class="row"><button type="button" data-close>關閉</button></div>
 </dialog>
 
 <dialog id="installDlg">
@@ -183,6 +190,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
 <script src="days.js"></script>
 <script src="sutras.js"></script>
 <script src="tarot.js"></script>
+<script src="og-range.js"></script>
 <script src="app.js"></script>
 <script>
 // GoatCounter 流量統計：不用 cookie；用路徑區分「主畫面 App」和「瀏覽器」
