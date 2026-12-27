@@ -547,6 +547,14 @@ view = store.get() === ymd(today) ? today : add(today, -1);
 render();
 
 if ('serviceWorker' in navigator && self === top) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 有新版接手時自動重新整理一次，馬上看到最新內容
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || document.querySelector('dialog[open]')) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 }
 }
