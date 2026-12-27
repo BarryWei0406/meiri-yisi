@@ -451,6 +451,14 @@ async function shareImage() {
 }
 
 // ---- 放到桌面 ----
+// 「放到桌面」裡的預覽：做一個迷你主畫面，讓人一眼看懂裝好後的樣子
+function installPreview() {
+  const fake = n => Array.from({ length: n }, () => '<div><i></i>&nbsp;</div>').join('');
+  $('mockApps').innerHTML = fake(2) + '<div><img src="img/icon-180.png" alt="">每日一撕</div>' + fake(1);
+  $('mockApps2').innerHTML = '';
+  const e = entry(today);
+  $('mockWidget').innerHTML = `${DRESS.svg(e.cat, today, e.c)}<div><div class="wd">${today.getMonth() + 1}/${today.getDate()} 週${WEEK[today.getDay()]}・今日${e.name}</div><div class="wq">${esc(e.text)}</div></div>`;
+}
 function tab(name) {
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === name));
   document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== name);
@@ -511,7 +519,7 @@ $('prev').addEventListener('click', prev);
 $('share').addEventListener('click', share);
 $('shareLink').addEventListener('click', shareLink);
 $('shareImage').addEventListener('click', shareImage);
-$('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); track('install-open', '打開放到桌面說明'); });
+$('install').addEventListener('click', () => { installPreview(); tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); track('install-open', '打開放到桌面說明'); });
 $('copyWidget').addEventListener('click', copyWidget);
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));

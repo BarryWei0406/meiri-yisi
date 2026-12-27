@@ -76,13 +76,38 @@ button:active{transform:translateY(1px);box-shadow:none}
 button.main{background:var(--uiInk);color:var(--ui);flex:1;justify-content:center}
 button svg{width:18px;height:18px}
 .ghost{background:transparent;box-shadow:none;min-height:40px;padding:0 10px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-dialog{border:0;border-radius:22px;padding:20px;max-width:min(92vw,420px);background:var(--ui);color:var(--uiInk);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog{border:0;border-radius:22px;padding:20px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;max-width:min(92vw,420px);background:var(--ui);color:var(--uiInk);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,16,30,.55)}
 dialog h2{margin:0 0 10px;font-size:20px}
 dialog img{width:100%;border-radius:12px;display:block;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
 dialog ol{padding-left:1.3em;margin:8px 0 14px}
 dialog li{margin:6px 0}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tabs2 button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;min-height:56px;border-radius:14px;box-shadow:none;background:color-mix(in srgb,var(--uiInk) 7%,transparent);border:2px solid transparent;color:var(--uiInk)}
+.tabs2 button[aria-pressed=true]{border-color:var(--uiInk);background:var(--ui)}
+.tabs2 img{width:34px;height:34px;border-radius:9px;flex:none}
+.tabs2 span{display:flex;flex-direction:column;line-height:1.25}
+.tabs2 b{font-weight:400;font-size:15px}
+.tabs2 small{font-size:12px;opacity:.65}
+.wico{flex:none;width:34px;height:34px;border-radius:9px;background:var(--c);display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 7px;box-sizing:border-box}
+.wico s{display:block;height:4px;border-radius:2px;background:var(--d);opacity:.8}.wico s+s{width:65%}
+.phone{max-width:290px;margin:0 auto;border-radius:22px;padding:12px 16px;background:linear-gradient(160deg,#8ec5fc,#e0c3fc);display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 12px}
+.grid div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.grid i{width:100%;aspect-ratio:1;border-radius:22%;background:rgba(255,255,255,.45);display:block}
+.grid img{width:100%;aspect-ratio:1;border-radius:22%;display:block;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.25);animation:pop 2s ease-in-out infinite}
+@keyframes pop{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.1)}90%{transform:scale(.97)}}
+.wmock{background:#fff;color:#2f2638;border-radius:20px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.2);animation:pop 2s ease-in-out infinite}
+.wmock svg{width:54px;height:54px;flex:none}
+.wmock .wd{font:700 13px/1.2 "Fredoka",var(--f);color:var(--d)}
+.wmock .wq{font-size:13px;line-height:1.4;margin-top:3px}
+.cap{font-size:13px;opacity:.75;margin:8px 0 2px;text-align:center}
+.steps li{margin:6px 0;line-height:1.7}
+.steps small{font-size:13px;opacity:.7}
+.key{display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:8px;background:color-mix(in srgb,var(--uiInk) 9%,transparent);font-size:.95em;vertical-align:1px;white-space:nowrap}
+.key svg{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.grid img,.wmock{animation:none}}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tabs button{min-height:36px;font-size:14px;box-shadow:none;background:color-mix(in srgb,var(--uiInk) 8%,transparent)}
 .tabs button[aria-pressed=true]{background:var(--uiInk);color:var(--ui)}
@@ -157,28 +182,29 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
 
 <dialog id="installDlg">
   <h2>放到 iPhone 桌面</h2>
-  <div class="tabs">
-    <button type="button" data-tab="app" aria-pressed="true">App 圖示</button>
-    <button type="button" data-tab="widget" aria-pressed="false">桌面小工具</button>
+  <div class="tabs2">
+    <button type="button" data-tab="app" aria-pressed="true"><img src="img/icon-180.png" alt=""><span><b>App 圖示</b><small>點開看完整內容</small></span></button>
+    <button type="button" data-tab="widget" aria-pressed="false"><i class="wico" aria-hidden="true"><s></s><s></s></i><span><b>桌面小工具</b><small>桌面直接看語錄</small></span></button>
   </div>
   <div data-pane="app">
-    <ol>
+    <div class="phone" aria-hidden="true"><div class="grid" id="mockApps"></div></div>
+    <p class="cap">裝好後的樣子：桌面多一個「每日一撕」，點了直接打開今天這一頁</p>
+    <ol class="steps">
       <li>用 <b>Safari</b> 打開這個網頁</li>
-      <li>點下方中間的「分享」按鈕（方框加向上箭頭）</li>
-      <li>往下滑，選「<b>加入主畫面</b>」，再按「新增」</li>
+      <li>點網址列左邊的 <span class="key"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span>，再點 <span class="key"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6v10h12V11h-2"/></svg>分享</span><br><small>舊版 iOS：直接點畫面下方中間的 <span class="key"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6v10h12V11h-2"/></svg></span></small></li>
+      <li>往下滑，選 <span class="key"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>加入主畫面</span>，再按右上角「新增」</li>
     </ol>
-    <p style="font-size:14px;opacity:.8;margin:0">之後點桌面上的圖示，就會直接打開今天那一頁。</p>
   </div>
   <div data-pane="widget" hidden>
-    <p style="margin:0 0 4px;font-size:15px">不用打開，主畫面上就能直接看到今天的語錄。</p>
-    <ol>
+    <div class="phone" aria-hidden="true"><div class="wmock" id="mockWidget"></div><div class="grid small" id="mockApps2"></div></div>
+    <p class="cap">裝好後的樣子：主畫面直接顯示今天的語錄，每天自動更新</p>
+    <ol class="steps">
       <li>到 App Store 下載免費的 <b>Scriptable</b></li>
-      <li>按下面的「複製小工具程式」</li>
-      <li>打開 Scriptable，按右上角「＋」，把程式整段貼上，左上角命名「每日一撕」後按完成</li>
+      <li>按這個按鈕複製程式：<button type="button" id="copyWidget" class="main" style="width:100%;margin-top:6px">複製小工具程式</button></li>
+      <li>打開 Scriptable，按右上角 <span class="key"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>，把程式整段貼上，左上角命名「每日一撕」後按完成</li>
       <li>回到主畫面，長按空白處，點左上角「編輯」→「加入小工具」→ 找到 Scriptable，選中型大小並加入</li>
       <li>長按剛加入的小工具 →「編輯小工具」→ Script 選「每日一撕」</li>
     </ol>
-    <button type="button" id="copyWidget" class="main" style="width:100%">複製小工具程式</button>
   </div>
   <div class="row"><button type="button" data-close>知道了</button></div>
 </dialog>
