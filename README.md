@@ -43,3 +43,11 @@ node build.js https://barrywei0406.github.io/meiri-yisi/
 ```
 node make_og.js 2026-12-01 2028-12-31 https://barrywei0406.github.io/meiri-yisi/
 ```
+
+## 角色小動畫
+
+每句語錄都配了一個小動畫（共 29 種，例如打瞌睡、錢飛走、下雨、冒愛心），對照表在 `acts.js`，由 `make_acts.js` 產生。動畫本體在 `anim.js`。改了語錄或想換動作時，修改 `make_acts.js` 裡的清單後執行：
+
+```
+node make_acts.js
+```

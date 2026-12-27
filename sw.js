@@ -1,6 +1,6 @@
 // 離線快取：有網路時一律拿最新版（3 秒沒回應才用快取），沒網路時用快取
-const CACHE = 'meiri-yisi-v9';
-const FILES = ['./', 'index.html', 'app.js', 'days.js', 'sutras.js', 'tarot.js', 'og-range.js', 'mascots.js', 'dress.js', 'widget.js', 'manifest.webmanifest', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png'];
+const CACHE = 'meiri-yisi-v10';
+const FILES = ['./', 'index.html', 'app.js', 'days.js', 'sutras.js', 'tarot.js', 'acts.js', 'anim.js', 'og-range.js', 'mascots.js', 'dress.js', 'widget.js', 'manifest.webmanifest', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png'];
 self.addEventListener('install', e => {
   // cache:'reload' 跳過瀏覽器暫存，確保存進去的是剛發布的版本
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

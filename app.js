@@ -80,11 +80,32 @@ function pageHTML(d, cls) {
     <div class="day">${d.getDate()}</div>
     <div class="wk">星期${WEEK[d.getDay()]}${hol(d)}</div>
     <div class="tag">今日${e.name}</div>
-    <div class="art" aria-hidden="true">${DRESS.svg(e.cat, d, e.c)}</div>
+    ${artHTML(e, d)}
     <p class="q">${esc(e.text)}</p>
     <div class="foot"><span>每日一撕</span><span>第 ${doy(d) + 1} 頁</span></div>
   </article>`;
 }
+// 角色區：依當天語錄挑動畫（ANIM 沒載入時退回靜態圖）
+function artHTML(e, d) {
+  if (typeof ANIM === 'undefined') return `<div class="art" aria-hidden="true">${DRESS.svg(e.cat, d, e.c)}</div>`;
+  const a = ANIM.act(e.text);
+  return `<div class="art" aria-hidden="true" data-act="${a}" style="--b:b-${ANIM.BODY[a]}">${DRESS.svg(e.cat, d, e.c, { fx: ANIM.fx(a, e.cat) })}</div>`;
+}
+// 播放動畫：enter＝撕開時的登場
+function playArt(enter) {
+  const art = sheets.querySelector('.page.top .art');
+  if (!art || !art.dataset.act || busy) return;
+  art.classList.remove('play', 'enter');
+  void art.offsetWidth;
+  if (enter) {
+    art.classList.add('enter');
+    setTimeout(() => { art.classList.remove('enter'); void art.offsetWidth; art.classList.add('play'); }, 650);
+  } else art.classList.add('play');
+  clearTimeout(playArt.t);
+  playArt.t = setTimeout(() => art.classList.remove('play'), enter ? 3400 : 2700);
+}
+// 之後每 7 秒動一下（畫面在背景時不動）
+setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]')) playArt(false); }, 7000);
 const blankHTML = () => `<article class="page blank"><b>明天見</b><span>明天的一撕，明天再撕</span></article>`;
 
 function setColors(d) {
@@ -157,6 +178,8 @@ function render(anim) {
   $('tear').textContent = isToday ? '撕！' : (unseen && +view === +add(today, -1) ? '撕掉昨天' : '撕掉這頁');
   bindDrag(sheets.querySelector('.page.top'));
   renderCards(false);
+  setTimeout(() => playArt(render.enter), render.enter ? 0 : 500);
+  render.enter = false;
 }
 
 let actx;
@@ -209,6 +232,7 @@ function tear(from) {
     if (+view === +today) store.set(ymd(today));
     const fresh = +view === +today && !draws.get(today);
     if (fresh) drawToday();
+    render.enter = true;
     track(first ? 'tear-yesterday' : 'tear', first ? '撕掉昨天' : '撕頁');
     if (fresh) trackDraw();
     render();
@@ -247,6 +271,7 @@ function bindDrag(el) {
     } else {
       el.style.transition = 'transform .35s cubic-bezier(.2,.9,.3,1.3)';
       el.style.transform = '';
+      if (Math.abs(dx) < 8 && dy < 8) playArt(false);
     }
   };
   el.addEventListener('pointerup', end);

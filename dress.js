@@ -179,15 +179,21 @@ const DRESS = (() => {
   }
 
   // 組成完整 SVG（App 用）
-  function svg(cat, d, tint) {
+  // opts.fx：加上動畫用的分組（bgl 背景、mc 角色本體＋配件、fx 特效）
+  function svg(cat, d, tint, opts) {
     const body = (typeof MASCOT_BODY !== 'undefined') ? MASCOT_BODY[cat] : '';
-    const inner = layout(cat, d).map(l => {
+    const layers = layout(cat, d);
+    const draw = l => {
       if (l.type === 'circle') return `<circle cx="${l.cx.toFixed(1)}" cy="${l.cy.toFixed(1)}" r="${l.r.toFixed(1)}" fill="${tint}" fill-opacity="${l.a}"/>`;
       if (l.type === 'body') return body;
       const [x, y, w, h] = l.rect.map(v => v.toFixed(2));
       return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${PARTS[l.part].vb.join(' ')}" overflow="visible">${PARTS[l.part].svg}</svg>`;
-    }).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${inner}</svg>`;
+    };
+    if (opts && opts.fx) {
+      const b = layers.findIndex(l => l.type === 'body');
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" overflow="visible"><g class="bgl">${layers.slice(0, b).map(draw).join('')}</g><g class="mc">${layers.slice(b).map(draw).join('')}</g>${opts.fx}</svg>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${layers.map(draw).join('')}</svg>`;
   }
 
   return { PARTS, layout, svg, holiday };
