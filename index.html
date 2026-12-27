@@ -174,5 +174,10 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
 <script src="sutras.js"></script>
 <script src="tarot.js"></script>
 <script src="app.js"></script>
+<script>
+// GoatCounter 流量統計：不用 cookie；用路徑區分「主畫面 App」和「瀏覽器」
+window.goatcounter = { path: () => (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? '/app' : '/web' };
+</script>
+<script data-goatcounter="https://yv002266.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -22,6 +22,10 @@ const doy = d => Math.round((midnight(d) - new Date(d.getFullYear(), 0, 1)) / 86
 const idx = d => { const y = d.getFullYear(), n = doy(d), leap = new Date(y, 1, 29).getDate() === 29; return Math.min(leap && n > 59 ? n - 1 : n, DAYS.length - 1); };
 const entry = d => { const [cat, text] = DAYS[idx(d)]; return { cat, text, ...CATS[cat] }; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 統計事件（GoatCounter 沒載入或被擋時就略過）
+function track(path, title) {
+  try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path, title: title || path, event: true }); } catch (e) {}
+}
 const store = {
   get() { try { return localStorage.getItem(KEY); } catch (e) { return store.mem; } },
   set(v) { store.mem = v; try { localStorage.setItem(KEY, v); } catch (e) {} }
@@ -126,9 +130,13 @@ function renderCards(flip) {
   $('tarot').innerHTML = tarotHTML(view, flip);
   const tc = $('tcard');
   if (flip) requestAnimationFrame(() => setTimeout(() => tc.classList.add('on'), 80));
-  if (tc && tc.tagName === 'BUTTON' && !tc.disabled) tc.addEventListener('click', () => { drawToday(); renderCards(true); toastDraw(); });
+  if (tc && tc.tagName === 'BUTTON' && !tc.disabled) tc.addEventListener('click', () => { drawToday(); renderCards(true); toastDraw(); trackDraw(); });
 }
 
+function trackDraw() {
+  const v = draws.get(today);
+  if (v) track(`tarot/${TAROT.CARDS[v.i].n}-${v.r ? '逆位' : '正位'}`, '翻開塔羅');
+}
 function toastDraw() {
   const v = draws.get(today);
   if (v) toast(`今日塔羅：${TAROT.CARDS[v.i].n}・${v.r ? '逆位' : '正位'}`);
@@ -201,6 +209,8 @@ function tear(from) {
     if (+view === +today) store.set(ymd(today));
     const fresh = +view === +today && !draws.get(today);
     if (fresh) drawToday();
+    track(first ? 'tear-yesterday' : 'tear', first ? '撕掉昨天' : '撕頁');
+    if (fresh) trackDraw();
     render();
     if (fresh) {
       renderCards(true);
@@ -393,13 +403,14 @@ async function share() {
     const blob = await makeImage(view);
     const file = new File([blob], `每日一撕-${ymd(view)}.png`, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; }
+      try { await navigator.share({ files: [file] }); track('share', '分享成功'); return; }
       catch (err) { if (err.name === 'AbortError') return; }
     }
     const img = $('shareImg');
     if (img.src) URL.revokeObjectURL(img.src);
     img.src = URL.createObjectURL(blob);
     $('shareDlg').showModal();
+    track('share-image', '開啟分享圖');
   } finally {
     btn.disabled = false;
   }
@@ -436,6 +447,7 @@ function copyResult(ok) {
   const b = $('copyWidget');
   clearTimeout(copyResult.t);
   b.textContent = ok ? '已複製 ✓ 去 Scriptable 貼上吧' : '複製失敗，請再按一次';
+  track(ok ? 'copy-widget' : 'copy-widget-fail', ok ? '複製小工具' : '複製小工具失敗');
   copyResult.t = setTimeout(() => (b.textContent = '複製小工具程式'), 3500);
 }
 function copyWidget() {
@@ -463,7 +475,7 @@ function copyWidget() {
 $('tear').addEventListener('click', () => tear());
 $('prev').addEventListener('click', prev);
 $('share').addEventListener('click', share);
-$('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); });
+$('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); track('install-open', '打開放到桌面說明'); });
 $('copyWidget').addEventListener('click', copyWidget);
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
