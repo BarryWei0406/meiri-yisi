@@ -23,3 +23,13 @@
 node make_widget_images.js && python3 make_widget_images.py   # 改了角色或配件才需要
 node build.js https://barrywei0406.github.io/meiri-yisi/
 ```
+
+## 每日三塊內容（v3）
+
+| 區塊 | 內容 | 檔案 |
+|---|---|---|
+| 日曆頁 | 每天一句原創語錄＋換裝角色 | `days.js`、`dress.js` |
+| 今日經句 | 102 句佛經原文（皆已對照 CBETA 校對）＋白話＋生活例子，固定順序循環 | `sutras.js` |
+| 今日塔羅 | 22 張大牌，正逆位共 44 種提醒；撕開今天時隨機抽一張，當天固定 | `tarot.js` |
+
+每天第一次打開會先停在昨天那頁，要自己撕掉才會看到今天，同時翻開今日塔羅。

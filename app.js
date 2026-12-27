@@ -10,6 +10,7 @@ const MONTH = ['一月','二月','三月','四月','五月','六月','七月','�
 const MON_EN = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 const WEEK = ['日','一','二','三','四','五','六'];
 const KEY = 'meiri-yisi:seen';
+const TKEY = 'meiri-yisi:tarot';
 
 const $ = id => document.getElementById(id);
 const sheets = $('sheets');
@@ -20,16 +21,53 @@ const doy = d => Math.round((midnight(d) - new Date(d.getFullYear(), 0, 1)) / 86
 // 閏年 2/29 之後往前挪一天，讓 12/31 永遠是同一句
 const idx = d => { const y = d.getFullYear(), n = doy(d), leap = new Date(y, 1, 29).getDate() === 29; return Math.min(leap && n > 59 ? n - 1 : n, DAYS.length - 1); };
 const entry = d => { const [cat, text] = DAYS[idx(d)]; return { cat, text, ...CATS[cat] }; };
-const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
-  get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } },
-  set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  get() { try { return localStorage.getItem(KEY); } catch (e) { return store.mem; } },
+  set(v) { store.mem = v; try { localStorage.setItem(KEY, v); } catch (e) {} }
 };
+
+// ---- 今日經句：約 100 句固定洗牌後循環，每句輪完一輪才重複 ----
+const SORDER = (() => {
+  let seed = 1080;
+  const r = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a = SUTRAS.map((_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+})();
+const sutraOf = d => {
+  const n = Math.round((midnight(d) - new Date(2026, 0, 1)) / 864e5);
+  return SUTRAS[SORDER[((n % SUTRAS.length) + SUTRAS.length) % SUTRAS.length]];
+};
+
+// ---- 今日塔羅：撕開今天時隨機抽一張，當天固定 ----
+const draws = {
+  mem: {},
+  all() { try { return JSON.parse(localStorage.getItem(TKEY)) || {}; } catch (e) { return draws.mem; } },
+  get(d) { return draws.all()[ymd(d)] || null; },
+  set(d, v) {
+    const a = draws.all();
+    a[ymd(d)] = v;
+    const ks = Object.keys(a).sort();
+    while (ks.length > 400) delete a[ks.shift()];
+    draws.mem = a;
+    try { localStorage.setItem(TKEY, JSON.stringify(a)); } catch (e) {}
+  }
+};
+function rand(n) {
+  try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; } catch (e) { return Math.floor(Math.random() * n); }
+}
+function drawToday() {
+  let v = draws.get(today);
+  if (!v) { v = { i: rand(TAROT.CARDS.length), r: rand(2) === 1 }; draws.set(today, v); }
+  return v;
+}
 
 let today = midnight(new Date());
 let view = today;
 let busy = false;
 
+const hol = d => { const h = DRESS.holiday(d); return h ? `<span class="hol">${h.name}</span>` : ''; };
 function pageHTML(d, cls) {
   const e = entry(d);
   const we = d.getDay() === 0 || d.getDay() === 6;
@@ -43,7 +81,6 @@ function pageHTML(d, cls) {
     <div class="foot"><span>每日一撕</span><span>第 ${doy(d) + 1} 頁</span></div>
   </article>`;
 }
-const hol = d => { const h = DRESS.holiday(d); return h ? `<span class="hol">${h.name}</span>` : ''; };
 const blankHTML = () => `<article class="page blank"><b>明天見</b><span>明天的一撕，明天再撕</span></article>`;
 
 function setColors(d) {
@@ -54,15 +91,64 @@ function setColors(d) {
   document.querySelector('meta[name=theme-color]').content = e.c;
 }
 
+function sutraHTML(d) {
+  const s = sutraOf(d);
+  return `<div class="lab"><b id="sutraLab">今日經句</b><span>${d.getMonth() + 1}/${d.getDate()}</span></div>
+    <p class="st">${esc(s.t)}</p>
+    <div class="src">——《${esc(s.s)}》</div>
+    <p class="ex"><b>白話</b>${esc(s.m)}</p>
+    <p class="ex"><b>生活裡</b>${esc(s.e)}</p>`;
+}
+
+function tarotHTML(d, flip) {
+  const isToday = +d === +today;
+  const v = draws.get(d);
+  const lab = `<div class="lab"><b id="tarotLab">今日塔羅</b><span>${isToday ? '每天抽一張' : `${d.getMonth() + 1}/${d.getDate()} 的牌`}</span></div>`;
+  if (!v) {
+    const msg = isToday
+      ? '<h3>今天的牌還蓋著</h3><p>點一下牌卡，抽出今天的運勢提醒。</p>'
+      : '<h3 class="muted">這天沒有抽牌</h3><p class="muted">每天撕開日曆時，就會自動幫你抽一張。</p>';
+    return `${lab}<div class="tarot"><button type="button" class="tc ${isToday ? 'idle' : ''}" id="tcard" ${isToday ? '' : 'disabled'} aria-label="${isToday ? '翻開今天的塔羅牌' : '沒有抽牌'}"><div class="tc-in"><div class="tc-f">${TAROT.back}</div></div></button><div class="tt">${msg}</div></div>`;
+  }
+  const c = TAROT.CARDS[v.i];
+  return `${lab}<div class="tarot">
+      <div class="tc ${flip ? '' : 'on'} ${v.r ? 'rev' : ''}" id="tcard" role="img" aria-label="${c.n}${v.r ? '逆位' : '正位'}"><div class="tc-in"><div class="tc-f">${TAROT.back}</div><div class="tc-f tc-front">${TAROT.face(v.i)}</div></div></div>
+      <div class="tt">
+        <h3><small>${TAROT.ROMAN[v.i]}</small>${c.n}<span class="pos${v.r ? ' r' : ''}">${v.r ? '逆位' : '正位'}</span></h3>
+        <div class="kw">${(v.r ? c.rv : c.up).map(k => `<span>${k}</span>`).join('')}</div>
+        <p>${v.r ? c.rvM : c.upM}</p>
+      </div>
+    </div>`;
+}
+
+function renderCards(flip) {
+  $('sutra').innerHTML = sutraHTML(view);
+  $('tarot').innerHTML = tarotHTML(view, flip);
+  const tc = $('tcard');
+  if (flip) requestAnimationFrame(() => setTimeout(() => tc.classList.add('on'), 80));
+  if (tc && tc.tagName === 'BUTTON' && !tc.disabled) tc.addEventListener('click', () => { drawToday(); renderCards(true); toastDraw(); });
+}
+
+function toastDraw() {
+  const v = draws.get(today);
+  if (v) toast(`今日塔羅：${TAROT.CARDS[v.i].n}・${v.r ? '逆位' : '正位'}`);
+}
+
 function render(anim) {
   const under = view < today ? pageHTML(add(view, 1), 'under') : blankHTML();
   sheets.innerHTML = under + pageHTML(view, 'top' + (anim ? ' ' + anim : ''));
   setColors(view);
   const isToday = +view === +today;
-  $('hint').textContent = isToday ? '往下拉可以撕，但今天這頁要留到明天喔' : '往下拉，撕掉這一頁';
+  const unseen = store.get() !== ymd(today);
+  $('hint').textContent = isToday
+    ? '往下滑，看今日經句和塔羅'
+    : unseen && +view === +add(today, -1)
+      ? '往下拉，撕掉昨天，翻開今天的運勢'
+      : '往下拉，撕掉這一頁';
   $('sub').textContent = isToday ? '今天' : `${view.getMonth() + 1}/${view.getDate()}`;
-  $('tear').textContent = isToday ? '撕！' : '撕掉這頁';
+  $('tear').textContent = isToday ? '撕！' : (unseen && +view === +add(today, -1) ? '撕掉昨天' : '撕掉這頁');
   bindDrag(sheets.querySelector('.page.top'));
+  renderCards(false);
 }
 
 let actx;
@@ -86,10 +172,10 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('on'), 2000);
+  toast.t = setTimeout(() => t.classList.remove('on'), 2400);
 }
 
-function tear(from, sound = true) {
+function tear(from) {
   if (busy) return;
   const top = sheets.querySelector('.page.top');
   if (+view >= +today) {
@@ -99,7 +185,7 @@ function tear(from, sound = true) {
     return;
   }
   busy = true;
-  if (sound) ripSound();
+  ripSound();
   if (from) top.style.setProperty('--from', from);
   top.style.transform = '';
   top.classList.remove('drop', 'nope');
@@ -108,9 +194,16 @@ function tear(from, sound = true) {
   setColors(add(view, 1));
   top.addEventListener('animationend', () => {
     view = add(view, 1);
-    if (+view === +today) store.set(ymd(today));
     busy = false;
+    const first = +view === +today && store.get() !== ymd(today);
+    if (+view === +today) store.set(ymd(today));
+    const fresh = +view === +today && !draws.get(today);
+    if (fresh) drawToday();
     render();
+    if (fresh) {
+      renderCards(true);
+      setTimeout(() => toast(`今日塔羅已翻開：${TAROT.CARDS[draws.get(today).i].n}，往下滑看看`), 500);
+    } else if (first) toast('今天的一撕來囉');
   }, { once: true });
 }
 
@@ -148,7 +241,7 @@ function bindDrag(el) {
   el.addEventListener('pointercancel', end);
 }
 
-// ---- 分享圖片 ----
+// ---- 分享圖片（直式，含語錄、經句、塔羅）----
 function wrap(ctx, text, maxW) {
   const noStart = '，。、；：！？」』）…—・ ';
   const lines = [];
@@ -163,12 +256,12 @@ function wrap(ctx, text, maxW) {
   if (line) lines.push(line);
   return lines;
 }
-function svgImage(svg) {
+function svgImage(svg, w = 600, h = 600) {
   return new Promise((ok, no) => {
     const img = new Image();
     img.onload = () => ok(img);
     img.onerror = no;
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="600" height="600" '));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" height="${h}" `));
   });
 }
 function rr(ctx, x, y, w, h, r) {
@@ -177,51 +270,118 @@ function rr(ctx, x, y, w, h, r) {
 }
 async function makeImage(d) {
   const e = entry(d);
-  const W = 1080, H = 1350;
+  const s = sutraOf(d);
+  const v = draws.get(d);
+  const card = v ? TAROT.CARDS[v.i] : null;
+  const W = 1080;
+  const ink = '#2f2638';
   const fam = '"Huninn","PingFang TC","Noto Sans TC",sans-serif';
+  const kai = '"LXGW WenKai TC","Kaiti TC","BiauKai",serif';
   const num = '"Fredoka",' + fam;
+  const hd = DRESS.holiday(d);
+  const all = e.text + s.t + s.s + s.m + (card ? card.n + (v.r ? card.rvM + card.rv.join('') : card.upM + card.up.join('')) : '') + '每日一撕星期一二三四五六日今日經句塔羅正逆位白話生活裡｜《》——・' + s.e + e.name + MONTH.join('') + (hd ? hd.name : '');
   try {
     await Promise.all([
-      document.fonts.load(`40px Huninn`, e.text + '每日一撕星期一二三四五六日今日・' + e.name + MONTH.join('') + (DRESS.holiday(d) ? DRESS.holiday(d).name : '')),
-      document.fonts.load(`700 40px Fredoka`, '0123456789')
+      document.fonts.load('40px Huninn', all),
+      document.fonts.load('40px "LXGW WenKai TC"', s.t),
+      document.fonts.load('700 40px Fredoka', '0123456789IVX')
     ]);
   } catch (err) {}
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  cv.width = W; cv.height = 3200;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = e.c; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(47,38,56,.08)';
-  for (let y = 20; y < H; y += 44) for (let x = 20; x < W; x += 44) { ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
-  const px = 110, py = 110, pw = W - 220, ph = H - 220;
-  ctx.fillStyle = 'rgba(0,0,0,.10)'; rr(ctx, px + 8, py + 22, pw - 16, ph, 34); ctx.fill();
-  ctx.fillStyle = '#fff'; rr(ctx, px, py + 40, pw, ph - 40, 34); ctx.fill();
-  ctx.fillStyle = '#ff6b6b'; rr(ctx, px - 20, py, pw + 40, 110, 40); ctx.fill();
+  ctx.textBaseline = 'alphabetic';
+  const px = 90, pw = W - 180, cx = W / 2;
+
+  // 第一塊：日曆頁
+  let y = 80;
+  const pageTop = y;
+  ctx.font = `48px ${fam}`;
+  const ql = wrap(ctx, e.text, pw - 120);
+  const qh = 68;
+  const pageH = 700 + ql.length * qh + 40;
+  ctx.fillStyle = '#fff'; rr(ctx, px, y + 40, pw, pageH, 34); ctx.fill();
+  ctx.fillStyle = '#ff6b6b'; rr(ctx, px - 16, y, pw + 32, 96, 36); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,.3)';
-  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(px + 120 + i * (pw - 240) / 3, py + 55, 17, 0, 7); ctx.fill(); }
-  const cx = W / 2;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = e.d; ctx.font = `44px ${fam}`;
-  ctx.fillText(`${d.getFullYear()}・${MONTH[d.getMonth()]}`, cx, py + 190);
-  const we = d.getDay() === 0 || d.getDay() === 6;
-  ctx.fillStyle = we ? '#e5484d' : '#2f2638';
-  ctx.font = `700 230px ${num}`;
-  ctx.fillText(String(d.getDate()), cx, py + 400);
-  ctx.fillStyle = '#2f2638'; ctx.font = `42px ${fam}`;
-  const hd = DRESS.holiday(d);
-  ctx.fillText(`星期${WEEK[d.getDay()]}${hd ? '・' + hd.name : ''}`, cx, py + 465);
-  ctx.font = `34px ${fam}`;
-  const tag = `今日${e.name}`;
-  const tw = ctx.measureText(tag).width + 56;
-  ctx.fillStyle = e.c; rr(ctx, cx - tw / 2, py + 495, tw, 58, 29); ctx.fill();
-  ctx.fillStyle = e.d; ctx.fillText(tag, cx, py + 536);
-  try { const img = await svgImage(DRESS.svg(e.cat, d, e.c)); ctx.drawImage(img, cx - 135, py + 560, 270, 270); } catch (err) {}
-  ctx.fillStyle = '#2f2638'; ctx.font = `54px ${fam}`;
-  const lines = wrap(ctx, e.text, pw - 140);
-  const lh = 78, qy = py + 975 - (lines.length - 1) * lh / 2;
-  lines.forEach((l, i) => ctx.fillText(l, cx, qy + i * lh));
-  ctx.fillStyle = 'rgba(47,38,56,.45)'; ctx.font = `30px ${fam}`;
-  ctx.fillText('每日一撕', cx, py + ph - 40);
-  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(px + 120 + i * (pw - 240) / 3, y + 48, 15, 0, 7); ctx.fill(); }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = e.d; ctx.font = `40px ${fam}`;
+  ctx.fillText(`${d.getFullYear()}・${MONTH[d.getMonth()]}`, cx, y + 170);
+  ctx.fillStyle = (d.getDay() === 0 || d.getDay() === 6) ? '#e5484d' : ink;
+  ctx.font = `700 200px ${num}`;
+  ctx.fillText(String(d.getDate()), cx, y + 355);
+  ctx.fillStyle = ink; ctx.font = `38px ${fam}`;
+  ctx.fillText(`星期${WEEK[d.getDay()]}${hd ? '・' + hd.name : ''}・今日${e.name}`, cx, y + 415);
+  try { const img = await svgImage(DRESS.svg(e.cat, d, e.c)); ctx.drawImage(img, cx - 120, y + 440, 240, 240); } catch (err) {}
+  ctx.font = `48px ${fam}`;
+  ql.forEach((l, i) => ctx.fillText(l, cx, y + 750 + i * qh));
+  y += 40 + pageH;
+
+  // 第二塊：今日經句
+  y += 36;
+  const sTop = y;
+  ctx.textAlign = 'left';
+  ctx.font = `50px ${kai}`;
+  const sl = wrap(ctx, s.t, pw - 100);
+  ctx.font = `32px ${fam}`;
+  const ml = wrap(ctx, '白話｜' + s.m, pw - 100);
+  const el = wrap(ctx, '生活裡｜' + s.e, pw - 100);
+  const sH = 170 + (sl.length - 1) * 74 + 60 + 60 + (ml.length + el.length) * 48 + 20 + 40;
+  ctx.fillStyle = '#fff'; rr(ctx, px, sTop, pw, sH, 34); ctx.fill();
+  ctx.fillStyle = e.c; rr(ctx, px + 50, sTop + 40, 180, 52, 26); ctx.fill();
+  ctx.fillStyle = e.d; ctx.font = `30px ${fam}`; ctx.textAlign = 'center';
+  ctx.fillText('今日經句', px + 140, sTop + 76);
+  ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = `50px ${kai}`;
+  sl.forEach((l, i) => ctx.fillText(l, px + 50, sTop + 170 + i * 74));
+  let yy = sTop + 170 + (sl.length - 1) * 74 + 60;
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(47,38,56,.6)'; ctx.font = `30px ${fam}`;
+  ctx.fillText(`——《${s.s}》`, px + pw - 50, yy);
+  ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = `32px ${fam}`;
+  ml.forEach((l, i) => ctx.fillText(l, px + 50, yy + 60 + i * 48));
+  el.forEach((l, i) => ctx.fillText(l, px + 50, yy + 60 + ml.length * 48 + 20 + i * 48));
+  y = sTop + sH;
+
+  // 第三塊：今日塔羅
+  if (card) {
+    y += 36;
+    const tTop = y, cw = 220, ch = 352, tx = px + 50 + cw + 44, tw = pw - (tx - px) - 50;
+    ctx.font = `30px ${fam}`;
+    const tl = wrap(ctx, v.r ? card.rvM : card.upM, tw);
+    const tH = Math.max(ch + 80, 80 + 60 + 56 + tl.length * 46 + 30);
+    ctx.fillStyle = '#fff'; rr(ctx, px, tTop, pw, tH, 34); ctx.fill();
+    try {
+      const img = await svgImage(TAROT.face(v.i), cw * 2, ch * 2);
+      ctx.save();
+      if (v.r) { ctx.translate(px + 50 + cw, tTop + 40 + ch); ctx.rotate(Math.PI); ctx.drawImage(img, 0, 0, cw, ch); }
+      else ctx.drawImage(img, px + 50, tTop + 40, cw, ch);
+      ctx.restore();
+    } catch (err) {}
+    ctx.fillStyle = e.c; rr(ctx, tx, tTop + 40, 180, 52, 26); ctx.fill();
+    ctx.fillStyle = e.d; ctx.textAlign = 'center'; ctx.font = `30px ${fam}`;
+    ctx.fillText('今日塔羅', tx + 90, tTop + 76);
+    ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = `44px ${fam}`;
+    ctx.fillText(`${card.n}・${v.r ? '逆位' : '正位'}`, tx, tTop + 150);
+    ctx.fillStyle = 'rgba(47,38,56,.6)'; ctx.font = `28px ${fam}`;
+    ctx.fillText((v.r ? card.rv : card.up).join('・'), tx, tTop + 200);
+    ctx.fillStyle = ink; ctx.font = `30px ${fam}`;
+    tl.forEach((l, i) => ctx.fillText(l, tx, tTop + 256 + i * 46));
+    y = tTop + tH;
+  }
+  y += 90;
+  const H = y;
+
+  // 合成：底色＋點點，再貼上內容
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const o = out.getContext('2d');
+  o.fillStyle = e.c; o.fillRect(0, 0, W, H);
+  o.fillStyle = 'rgba(47,38,56,.08)';
+  for (let yy2 = 20; yy2 < H; yy2 += 44) for (let x = 20; x < W; x += 44) { o.beginPath(); o.arc(x, yy2, 3, 0, 7); o.fill(); }
+  o.fillStyle = 'rgba(0,0,0,.08)'; rr(o, px + 8, pageTop + 56, pw - 16, pageH, 34); o.fill();
+  o.drawImage(cv, 0, 0, W, H, 0, 0, W, H);
+  o.fillStyle = 'rgba(47,38,56,.55)'; o.font = `28px ${fam}`; o.textAlign = 'center';
+  o.fillText('每日一撕', cx, H - 36);
+  return new Promise(ok => out.toBlob(ok, 'image/png'));
 }
 
 async function share() {
@@ -269,28 +429,25 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 document.querySelectorAll('dialog').forEach(dl => dl.addEventListener('click', e => { if (e.target === dl) dl.close(); }));
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); tear(); }
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); tear(); }
   if (e.key === 'ArrowLeft') prev();
 });
 
-// 隔天再打開（或 App 一直沒關）時，自動回到今天
+// 過了午夜再回到 App：停在昨天那頁，等使用者自己撕
 function refreshDay() {
   const t = midnight(new Date());
   if (+t === +today) return;
-  today = t; view = add(today, -1); render(); setTimeout(() => tear(null, false), 450);
+  today = t;
+  view = store.get() === ymd(today) ? today : add(today, -1);
+  render();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDay(); });
 
-// 啟動：每天第一次打開，自動撕掉昨天，直接看到今天
+// 啟動：今天還沒撕過，就先停在昨天那頁
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (standalone) $('install').hidden = true;
-if (store.get() !== ymd(today)) {
-  view = add(today, -1);
-  render();
-  setTimeout(() => tear(null, false), 450);
-} else {
-  render();
-}
+view = store.get() === ymd(today) ? today : add(today, -1);
+render();
 
 if ('serviceWorker' in navigator && self === top) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

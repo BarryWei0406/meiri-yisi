@@ -1,6 +1,6 @@
 // 離線快取：先用快取，同時在背景更新
-const CACHE = 'meiri-yisi-v2';
-const FILES = ['./', 'index.html', 'app.js', 'days.js', 'mascots.js', 'dress.js', 'widget.js', 'manifest.webmanifest', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png'];
+const CACHE = 'meiri-yisi-v3';
+const FILES = ['./', 'index.html', 'app.js', 'days.js', 'sutras.js', 'tarot.js', 'mascots.js', 'dress.js', 'widget.js', 'manifest.webmanifest', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
