@@ -169,6 +169,8 @@ function ripSound() {
 
 function toast(msg) {
   const t = $('toast');
+  const dl = document.querySelector('dialog[open]');
+  (dl || document.body).appendChild(t);
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(toast.t);
@@ -408,21 +410,60 @@ function tab(name) {
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === name));
   document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== name);
 }
-async function copyWidget() {
-  try {
-    const res = await fetch('widget.js');
-    if (!res.ok) throw new Error();
-    await navigator.clipboard.writeText(await res.text());
-    toast('已複製，去 Scriptable 貼上吧');
-  } catch (e) {
-    toast('複製失敗，請改用 Safari 開啟再試一次');
+// iPhone Safari 只允許「按下的當下」寫入剪貼簿，所以先把程式下載好，按下時同步複製
+let widgetText = null, widgetLoad = null;
+function loadWidget() {
+  if (!widgetLoad) widgetLoad = fetch('widget.js', { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+    .then(t => (widgetText = t))
+    .catch(e => { widgetLoad = null; throw e; });
+  return widgetLoad;
+}
+function legacyCopy(text, host) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+  host.appendChild(ta);
+  ta.focus();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+function copyResult(ok) {
+  const b = $('copyWidget');
+  clearTimeout(copyResult.t);
+  b.textContent = ok ? '已複製 ✓ 去 Scriptable 貼上吧' : '複製失敗，請再按一次';
+  copyResult.t = setTimeout(() => (b.textContent = '複製小工具程式'), 3500);
+}
+function copyWidget() {
+  const host = $('installDlg');
+  if (widgetText) {
+    if (legacyCopy(widgetText, host)) return copyResult(true);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(widgetText).then(() => copyResult(true), () => copyResult(false));
+      return;
+    }
+    return copyResult(false);
   }
+  // 還沒下載好：用 ClipboardItem 帶 Promise，Safari 會保留這次按下的授權
+  $('copyWidget').textContent = '準備中…';
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      const blob = loadWidget().then(t => new Blob([t], { type: 'text/plain' }));
+      navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]).then(() => copyResult(true), () => copyResult(false));
+      return;
+    }
+  } catch (e) {}
+  loadWidget().then(() => $('copyWidget').textContent = '好了，再按一次複製', () => copyResult(false));
 }
 
 $('tear').addEventListener('click', () => tear());
 $('prev').addEventListener('click', prev);
 $('share').addEventListener('click', share);
-$('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); });
+$('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); });
 $('copyWidget').addEventListener('click', copyWidget);
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
