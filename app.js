@@ -396,24 +396,41 @@ async function makeImage(d) {
   return new Promise(ok => out.toBlob(ok, 'image/png'));
 }
 
+// 分享附帶的文字與網址（?ref=share 讓統計看得出是分享進來的）
+const SITE = location.origin + location.pathname.replace(/index\.html$/, '');
+function shareText(d) {
+  const e = entry(d);
+  return `${+d === +today ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`}的一撕：「${e.text}」\n每天撕一頁，看語錄、佛經小語、抽塔羅 👉 ${SITE}?ref=share`;
+}
 async function share() {
   const btn = $('share');
   btn.disabled = true;
   try {
     const blob = await makeImage(view);
     const file = new File([blob], `每日一撕-${ymd(view)}.png`, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); track('share', '分享成功'); return; }
+    const text = shareText(view);
+    const data = { files: [file], text };
+    if (navigator.canShare && navigator.canShare(data)) {
+      try { await navigator.share(data); track('share', '分享成功'); return; }
       catch (err) { if (err.name === 'AbortError') return; }
     }
     const img = $('shareImg');
     if (img.src) URL.revokeObjectURL(img.src);
     img.src = URL.createObjectURL(blob);
+    $('shareText').textContent = text;
     $('shareDlg').showModal();
     track('share-image', '開啟分享圖');
   } finally {
     btn.disabled = false;
   }
+}
+function copyShareText() {
+  const text = $('shareText').textContent;
+  const b = $('copyShare');
+  const done = ok => { b.textContent = ok ? '已複製 ✓' : '複製失敗'; setTimeout(() => (b.textContent = '複製文字＋網址'), 2500); if (ok) track('share-link', '複製分享文字'); };
+  if (legacyCopy(text, $('shareDlg'))) return done(true);
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+  else done(false);
 }
 
 // ---- 放到桌面 ----
@@ -475,6 +492,7 @@ function copyWidget() {
 $('tear').addEventListener('click', () => tear());
 $('prev').addEventListener('click', prev);
 $('share').addEventListener('click', share);
+$('copyShare').addEventListener('click', copyShareText);
 $('install').addEventListener('click', () => { tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); track('install-open', '打開放到桌面說明'); });
 $('copyWidget').addEventListener('click', copyWidget);
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)));

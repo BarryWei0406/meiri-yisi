@@ -13,6 +13,15 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="icon" href="img/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="每天撕一頁：一句原創語錄、一句佛經小語、抽一張今日塔羅。可放到 iPhone 主畫面。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="每日一撕｜每天撕一頁，抽一張今日塔羅">
+<meta property="og:description" content="幹話、厭世、職場、溫暖、勵志語錄＋佛經小語＋今日塔羅，可愛角色每天換裝。">
+<meta property="og:url" content="https://barrywei0406.github.io/meiri-yisi/">
+<meta property="og:image" content="https://barrywei0406.github.io/meiri-yisi/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Huninn&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
@@ -134,8 +143,9 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
 <dialog id="shareDlg">
   <h2>今天的一撕</h2>
   <img id="shareImg" alt="今天的日曆頁圖片">
-  <p style="margin:10px 0 0;font-size:14px;opacity:.8">長按圖片，就能儲存到照片或傳給朋友。</p>
-  <div class="row"><button type="button" data-close>關閉</button></div>
+  <p style="margin:10px 0 0;font-size:14px;opacity:.8">長按圖片，就能儲存到照片或傳給朋友。也可以把下面這段文字一起貼過去：</p>
+  <p id="shareText" style="margin:8px 0 0;font-size:14px;white-space:pre-wrap;background:color-mix(in srgb,var(--c) 30%,transparent);padding:8px 10px;border-radius:10px;-webkit-user-select:text;user-select:text"></p>
+  <div class="row"><button type="button" id="copyShare">複製文字＋網址</button><button type="button" data-close>關閉</button></div>
 </dialog>
 
 <dialog id="installDlg">
