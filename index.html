@@ -112,6 +112,17 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tabs button{min-height:36px;font-size:14px;box-shadow:none;background:color-mix(in srgb,var(--uiInk) 8%,transparent)}
 .tabs button[aria-pressed=true]{background:var(--uiInk);color:var(--ui)}
+.a2hs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);max-width:460px;margin:0 auto;z-index:40;display:flex;gap:10px;align-items:flex-start;background:var(--ui);color:var(--uiInk);border-radius:22px;padding:14px 14px 12px 10px;box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 1.5px color-mix(in srgb,var(--uiInk) 12%,transparent);transform:translateY(24px);opacity:0;transition:.35s cubic-bezier(.2,.9,.3,1.2)}
+.a2hs.on{transform:none;opacity:1}
+.a2hs[hidden]{display:none}
+.a2hs-art{flex:0 0 64px;height:64px}.a2hs-art svg{width:64px;height:64px}
+.a2hs-b{flex:1;min-width:0}.a2hs-b b{font-size:17px}
+.a2hs-b p{margin:3px 0 6px;font-size:14px;line-height:1.55;opacity:.85}
+.a2hs-steps{margin:0 0 8px;padding-left:1.3em;font-size:14px;line-height:1.75}
+.a2hs-row{display:flex;gap:8px}
+.a2hs-row button{flex:1;border:0;border-radius:99px;padding:9px 10px;font:inherit;font-size:15px;background:color-mix(in srgb,var(--uiInk) 9%,transparent);color:inherit}
+.a2hs-row .pri{background:var(--uiInk);color:var(--ui)}
+.a2hs .x{position:absolute;top:6px;right:8px;border:0;background:none;color:inherit;font-size:20px;opacity:.5;padding:4px 8px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translate(-50%,20px);background:var(--uiInk);color:var(--ui);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .card{max-width:440px;margin:16px auto 0;background:var(--paper);color:var(--ink);border-radius:22px;padding:18px 18px 20px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
@@ -213,6 +224,16 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-
   <div class="row" style="align-items:center"><small style="margin-right:auto;font-size:12px;opacity:.45">版本 2026.12.28</small><button type="button" data-close>知道了</button></div>
 </dialog>
 
+<div class="a2hs" id="a2hs" hidden role="dialog" aria-labelledby="a2hsT">
+  <button type="button" class="x" id="a2hsX" aria-label="關閉">×</button>
+  <div class="a2hs-art" id="a2hsArt" aria-hidden="true"></div>
+  <div class="a2hs-b">
+    <b id="a2hsT">明天還想撕？</b>
+    <p id="a2hsP"></p>
+    <ol class="a2hs-steps" id="a2hsSteps" hidden></ol>
+    <div class="a2hs-row"><button type="button" class="pri" id="a2hsGo"></button><button type="button" id="a2hsLater">下次再說</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="mascots.js"></script>

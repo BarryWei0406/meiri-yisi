@@ -239,6 +239,7 @@ function tear(from) {
     if (fresh) {
       renderCards(true);
       setTimeout(() => toast(`今日塔羅已翻開：${TAROT.CARDS[draws.get(today).i].n}，往下滑看看`), 500);
+      setTimeout(maybeA2HS, 3200);
     } else if (first) toast('今天的一撕來囉');
   }, { once: true });
 }
@@ -589,4 +590,99 @@ if ('serviceWorker' in navigator && self === top) {
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 }
+
+// ===== 撕完後提示「放到桌面」 =====
+// 第一次撕完、塔羅翻開後提示；按「下次再說」3 天後再提醒一次，最多 2 次；已從桌面打開的人不顯示
+const A2 = (() => {
+  const KEY = 'meiri-yisi:a2hs';
+  const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { n: 0 }; } catch (e) { return { n: 0 }; } };
+  const set = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  return { get, set };
+})();
+const UA = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const inLine = /\bLine\//i.test(UA);
+const inFB = /FBAN|FBAV|FB_IAB|Instagram/i.test(UA);
+let bip = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; });
+addEventListener('appinstalled', () => { A2.set({ ...A2.get(), done: true }); hideA2HS(); track('a2hs-installed', '已安裝到主畫面'); });
+
+const key = (svg, t = '') => `<span class="key"><svg viewBox="0 0 24 24">${svg}</svg>${t}</span>`;
+const K_MENU = '<path d="M5 7h14M5 12h14M5 17h14"/>';
+const K_SHARE = '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6v10h12V11h-2"/>';
+const K_ADD = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>';
+const K_DOTS = '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>';
+
+function a2hsEligible() {
+  if (standalone || !(isIOS || isAndroid)) return false;
+  const st = A2.get();
+  if (st.done || st.n >= 2) return false;
+  if (st.n === 0) return true;
+  return (today - midnight(new Date(st.last + 'T00:00'))) / 864e5 >= 3;
+}
+function maybeA2HS() {
+  if (!a2hsEligible() || document.querySelector('dialog[open]')) return;
+  const st = A2.get();
+  A2.set({ n: (st.n || 0) + 1, last: ymd(today) });
+  const e = entry(today);
+  $('a2hsArt').innerHTML = DRESS.svg(e.cat, today, e.c);
+  const steps = $('a2hsSteps');
+  let kind, go, goText, p, list = '';
+  if (inLine) {
+    kind = 'line';
+    p = 'LINE 裡沒辦法放到桌面，先用瀏覽器打開這一頁，再照著做就好。';
+    goText = '用瀏覽器打開';
+    go = () => { location.href = SITE + '?openExternalBrowser=1&ref=a2hs'; };
+  } else if (inFB) {
+    kind = 'fb';
+    p = '臉書裡沒辦法放到桌面，先換到瀏覽器：';
+    list = `<li>點右上角 ${key(K_DOTS)} 或「⋯」</li><li>選「在外部瀏覽器中開啟」，再撕一次就會看到教學</li>`;
+    goText = '知道了';
+    go = hideA2HS;
+  } else if (isAndroid && bip) {
+    kind = 'android';
+    p = '把我放到桌面，每天點一下就是新的一頁。';
+    goText = '加到主畫面';
+    go = async () => {
+      const ev = bip; bip = null; hideA2HS();
+      try {
+        ev.prompt();
+        const c = await ev.userChoice;
+        track(c.outcome === 'accepted' ? 'a2hs-accept' : 'a2hs-cancel', c.outcome === 'accepted' ? '同意加到主畫面' : '取消加到主畫面');
+        if (c.outcome === 'accepted') A2.set({ ...A2.get(), done: true });
+      } catch (err) {}
+    };
+  } else if (isAndroid) {
+    kind = 'android-manual';
+    p = '把我放到桌面，每天點一下就是新的一頁：';
+    list = `<li>點右上角 ${key(K_DOTS)}</li><li>選「加到主畫面」或「安裝應用程式」</li>`;
+    goText = '知道了';
+    go = hideA2HS;
+  } else {
+    kind = 'ios';
+    p = '把我放到桌面，每天點一下就是新的一頁：';
+    list = `<li>點網址列左邊 ${key(K_MENU)} → ${key(K_SHARE, '分享')}</li><li>選 ${key(K_ADD, '加入主畫面')}</li>`;
+    goText = '看圖文教學';
+    go = () => { hideA2HS(); installPreview(); tab('app'); $('installDlg').showModal(); loadWidget().catch(() => {}); track('a2hs-guide', '從提示打開教學'); };
+  }
+  $('a2hsP').textContent = p;
+  steps.innerHTML = list;
+  steps.hidden = !list;
+  $('a2hsGo').textContent = goText;
+  $('a2hsGo').onclick = () => { if (kind === 'line') track('a2hs-line', '從 LINE 換瀏覽器'); go(); };
+  const box = $('a2hs');
+  box.hidden = false;
+  void box.offsetWidth;
+  box.classList.add('on');
+  track('a2hs-show/' + kind, '顯示放到桌面提示');
+}
+function hideA2HS() {
+  const box = $('a2hs');
+  box.classList.remove('on');
+  setTimeout(() => { box.hidden = true; }, 350);
+}
+const later = () => { hideA2HS(); track('a2hs-later', '下次再說'); };
+$('a2hsLater').addEventListener('click', later);
+$('a2hsX').addEventListener('click', later);
 }
