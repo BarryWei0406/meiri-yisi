@@ -76,7 +76,7 @@ const CATS = {
       document.getElementById('day').textContent = dd;
       document.getElementById('wk').innerHTML = `星期${WEEK[d.getDay()]}` + (h ? `<span class="hol">・${h.name}</span>` : '');
       document.getElementById('art').innerHTML = DRESS.svg(cat, d, e.c);
-      document.getElementById('tag').textContent = `今日${e.name}`;
+      document.getElementById('tag').textContent = `今日${e.name}・${MASCOT_INFO[DRESS.who(cat, d)].name}`;
       document.getElementById('q').textContent = text;
       return { text, name: e.name, hol: h ? h.name : '' };
     }, [d.getFullYear(), d.getMonth(), d.getDate()]);

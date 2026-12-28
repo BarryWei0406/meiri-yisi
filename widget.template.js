@@ -41,7 +41,7 @@ function mascot() {
         dc.setFillColor(new Color("#ffffff", l.a * 0.8));
         dc.fillEllipse(new Rect(l.cx - l.r, l.cy - l.r, l.r * 2, l.r * 2));
       } else if (l.type === "body") {
-        dc.drawImageInRect(part("body_" + cat), new Rect(0, 0, 200, 200));
+        dc.drawImageInRect(part("body_" + (l.who || cat)), new Rect(0, 0, 200, 200));
       } else {
         const [x, y, w, h] = l.rect;
         dc.drawImageInRect(part(l.part), new Rect(x, y, w, h));
@@ -49,7 +49,7 @@ function mascot() {
     }
     return dc.getImage();
   } catch (e) {
-    try { return part("body_" + cat); } catch (e2) { return null; }
+    try { return part("body_" + DRESS.who(cat, today)); } catch (e2) { return null; }
   }
 }
 

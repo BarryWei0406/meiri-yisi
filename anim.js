@@ -2,8 +2,8 @@
 const ANIM = (() => {
   const K = '#3a2f45';
   const sw = `stroke="${K}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
-  // 各角色頭頂（t）與臉（f）的大約高度
-  const GEO = { gan: { t: 56, f: 112 }, yan: { t: 98, f: 126 }, zhi: { t: 56, f: 98 }, nuan: { t: 40, f: 88 }, li: { t: 50, f: 128 } };
+  // 饅頭家族各角色頭頂（t）與臉（f）的大約高度
+  const GEO = { bai: { t: 64, f: 124 }, gan: { t: 56, f: 116 }, yan: { t: 100, f: 146 }, zhi: { t: 54, f: 122 }, nuan: { t: 56, f: 120 }, li: { t: 66, f: 134 } };
   const DUR = 6200;
 
   // ---- 小道具 ----

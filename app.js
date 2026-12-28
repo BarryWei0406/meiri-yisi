@@ -79,7 +79,7 @@ function pageHTML(d, cls) {
     <div class="ym"><span>${d.getFullYear()}</span><b>${MONTH[d.getMonth()]}</b><span>${MON_EN[d.getMonth()]}</span></div>
     <div class="day">${d.getDate()}</div>
     <div class="wk">星期${WEEK[d.getDay()]}${hol(d)}</div>
-    <div class="tag">今日${e.name}</div>
+    <div class="tag">今日${e.name}<i>・${MASCOT_INFO[DRESS.who(e.cat, d)].name}</i></div>
     ${artHTML(e, d)}
     <p class="q">${esc(e.text)}</p>
     <div class="foot"><span>每日一撕</span><span>第 ${doy(d) + 1} 頁</span></div>
@@ -88,7 +88,7 @@ function pageHTML(d, cls) {
 // 角色區：依當天語錄挑一段小劇場（ANIM 沒載入時退回靜態圖）
 function artHTML(e, d) {
   if (typeof ANIM === 'undefined') return `<div class="art" aria-hidden="true">${DRESS.svg(e.cat, d, e.c)}</div>`;
-  return `<div class="art" aria-hidden="true" data-act="${ANIM.act(e.text)}" data-cat="${e.cat}" data-text="${esc(e.text)}">${DRESS.svg(e.cat, d, e.c, { anim: true })}</div>`;
+  return `<div class="art" aria-hidden="true" data-act="${ANIM.act(e.text)}" data-cat="${DRESS.who(e.cat, d)}" data-text="${esc(e.text)}">${DRESS.svg(e.cat, d, e.c, { anim: true })}</div>`;
 }
 // enter＝撕開時：角色先跳出來登場，再演完整劇情；否則直接演
 function playArt(enter) {
@@ -271,7 +271,14 @@ function bindDrag(el) {
     } else {
       el.style.transition = 'transform .35s cubic-bezier(.2,.9,.3,1.3)';
       el.style.transform = '';
-      if (Math.abs(dx) < 8 && dy < 8) playArt(false);
+      if (Math.abs(dx) < 8 && dy < 8) {
+        // 點標籤：介紹今天的饅頭；點其他地方：重播小劇場
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        if (hit && hit.closest('.tag')) {
+          const m = MASCOT_INFO[DRESS.who(entry(view).cat, view)];
+          toast(`${m.food}「${m.name}」：${m.motto}`);
+        } else playArt(false);
+      }
     }
   };
   el.addEventListener('pointerup', end);
@@ -316,7 +323,7 @@ async function makeImage(d) {
   const kai = '"LXGW WenKai TC","Kaiti TC","BiauKai",serif';
   const num = '"Fredoka",' + fam;
   const hd = DRESS.holiday(d);
-  const all = e.text + s.t + s.s + s.m + (card ? card.n + (v.r ? card.rvM + card.rv.join('') : card.upM + card.up.join('')) : '') + '每日一撕星期一二三四五六日今日經句塔羅正逆位白話生活裡｜《》——・' + s.e + e.name + MONTH.join('') + (hd ? hd.name : '');
+  const all = e.text + s.t + s.s + s.m + (card ? card.n + (v.r ? card.rvM + card.rv.join('') : card.upM + card.up.join('')) : '') + '每日一撕星期一二三四五六日今日經句塔羅正逆位白話生活裡｜《》——・' + s.e + e.name + Object.values(MASCOT_INFO).map(m => m.name).join('') + MONTH.join('') + (hd ? hd.name : '');
   try {
     await Promise.all([
       document.fonts.load('40px Huninn', all),
@@ -348,7 +355,7 @@ async function makeImage(d) {
   ctx.font = `700 200px ${num}`;
   ctx.fillText(String(d.getDate()), cx, y + 355);
   ctx.fillStyle = ink; ctx.font = `38px ${fam}`;
-  ctx.fillText(`星期${WEEK[d.getDay()]}${hd ? '・' + hd.name : ''}・今日${e.name}`, cx, y + 415);
+  ctx.fillText(`星期${WEEK[d.getDay()]}${hd ? '・' + hd.name : ''}・今日${e.name}・${MASCOT_INFO[DRESS.who(e.cat, d)].name}`, cx, y + 415);
   try { const img = await svgImage(DRESS.svg(e.cat, d, e.c)); ctx.drawImage(img, cx - 120, y + 440, 240, 240); } catch (err) {}
   ctx.font = `48px ${fam}`;
   ql.forEach((l, i) => ctx.fillText(l, cx, y + 750 + i * qh));

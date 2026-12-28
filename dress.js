@@ -48,11 +48,12 @@ const DRESS = (() => {
 
   // 各角色的配件位置（200×200 座標）：帽子、眼鏡、脖子、背景小物可放的位置
   const ANCHOR = {
-    gan:  { hat: [100, 70, 0.9], face: [100, 118, 1.2], neck: null, slots: [[26, 42], [174, 42], [16, 96], [186, 94], [50, 24], [150, 22]] },
-    yan:  { hat: [100, 108, 0.55], face: [100, 129, 0.62], neck: null, slots: [[150, 58], [182, 98], [22, 122], [108, 44], [178, 46]] },
-    zhi:  { hat: [100, 62, 0.8], face: [100, 98, 0.82], neck: [100, 124, 0.85], slots: [[28, 40], [172, 32], [20, 98], [40, 158], [146, 24]] },
-    nuan: { hat: [100, 52, 0.66], face: [100, 89, 0.92], neck: [100, 134, 0.86], slots: [[24, 34], [176, 34], [22, 108], [180, 108], [30, 168], [170, 168]] },
-    li:   { hat: [100, 70, 0.76], face: [100, 132, 0.82], neck: null, slots: [[28, 50], [178, 34], [20, 116], [42, 176], [136, 30]] }
+    bai:  { hat: [100, 70, 0.9], face: [100, 124, 1.05], neck: [100, 166, 0.92], slots: [[26, 44], [174, 44], [16, 100], [186, 100], [50, 24], [150, 22]] },
+    gan:  { hat: [100, 70, 0.9], face: [100, 118, 1.2], neck: [100, 166, 0.96], slots: [[26, 42], [174, 42], [16, 96], [186, 94], [50, 24], [150, 22]] },
+    yan:  { hat: [100, 108, 0.66], face: [100, 147, 0.95], neck: null, slots: [[30, 74], [170, 64], [60, 44], [140, 36], [100, 28], [186, 100]] },
+    zhi:  { hat: [100, 70, 0.66], face: [100, 122, 0.95], neck: null, slots: [[28, 52], [172, 46], [20, 112], [180, 112], [52, 24], [150, 24]] },
+    nuan: { hat: [100, 74, 0.86], face: [100, 120, 1], neck: null, slots: [[26, 44], [174, 44], [16, 100], [186, 100], [50, 24], [150, 24]] },
+    li:   { hat: [100, 72, 0.86], face: [100, 134, 1.05], neck: null, slots: [[26, 44], [174, 40], [16, 100], [50, 22], [150, 20]] }
   };
 
   const SEASON = {
@@ -105,6 +106,9 @@ const DRESS = (() => {
     return null;
   }
 
+  // 今天由誰出場：節日和每月 1 號換白饅頭，其他天是語錄風格的主角
+  const who = (cat, d) => (d.getDate() === 1 || holiday(d)) ? 'bai' : cat;
+
   function rng(seed) {
     return () => {
       seed = (seed + 0x6D2B79F5) | 0;
@@ -129,7 +133,7 @@ const DRESS = (() => {
   function layout(cat, d) {
     const r = rng(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
     const S = SEASON[season(d.getMonth())];
-    const A = ANCHOR[cat];
+    const w = who(cat, d), A = ANCHOR[w];
     const h = holiday(d);
     const layers = [];
 
@@ -159,7 +163,7 @@ const DRESS = (() => {
       layers.push(place(k, x, y, 0.85 + r() * 0.4));
     }
 
-    layers.push({ type: 'body' });
+    layers.push({ type: 'body', who: w });
 
     // 圍巾
     const wantScarf = h && h.scarf ? true : r() < S.scarf;
@@ -181,11 +185,10 @@ const DRESS = (() => {
   // 組成完整 SVG（App 用）
   // opts.anim：加上動畫用的分組（bgl 背景、pb 後方道具、mc 角色本體＋配件、pf 前方道具）
   function svg(cat, d, tint, opts) {
-    const body = (typeof MASCOT_BODY !== 'undefined') ? MASCOT_BODY[cat] : '';
     const layers = layout(cat, d);
     const draw = l => {
       if (l.type === 'circle') return `<circle cx="${l.cx.toFixed(1)}" cy="${l.cy.toFixed(1)}" r="${l.r.toFixed(1)}" fill="${tint}" fill-opacity="${l.a}"/>`;
-      if (l.type === 'body') return body;
+      if (l.type === 'body') return (typeof MASCOT_BODY !== 'undefined') ? MASCOT_BODY[l.who] : '';
       const [x, y, w, h] = l.rect.map(v => v.toFixed(2));
       return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${PARTS[l.part].vb.join(' ')}" overflow="visible">${PARTS[l.part].svg}</svg>`;
     };
@@ -196,5 +199,5 @@ const DRESS = (() => {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${layers.map(draw).join('')}</svg>`;
   }
 
-  return { PARTS, layout, svg, holiday };
+  return { PARTS, layout, svg, holiday, who };
 })();
