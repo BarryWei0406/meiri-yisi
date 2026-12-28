@@ -44,9 +44,9 @@ node build.js https://barrywei0406.github.io/meiri-yisi/
 node make_og.js 2026-12-01 2028-12-31 https://barrywei0406.github.io/meiri-yisi/
 ```
 
-## 角色小動畫
+## 角色小劇場
 
-每句語錄都配了一個小動畫（共 29 種，例如打瞌睡、錢飛走、下雨、冒愛心），對照表在 `acts.js`，由 `make_acts.js` 產生。動畫本體在 `anim.js`。改了語錄或想換動作時，修改 `make_acts.js` 裡的清單後執行：
+每句語錄都配了一段約 6 秒的三幕小劇場（共 29 種，例如數錢→錢長翅膀飛走→跌倒「我的錢…」），結尾會冒一句小對白。撕開當天時演一次，點角色可以重播。對照表在 `acts.js`，由 `make_acts.js` 產生；劇情與對白在 `anim.js` 的 `S`。改了語錄或想換動作時，修改 `make_acts.js` 裡的清單後執行：
 
 ```
 node make_acts.js

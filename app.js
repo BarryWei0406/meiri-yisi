@@ -85,27 +85,27 @@ function pageHTML(d, cls) {
     <div class="foot"><span>每日一撕</span><span>第 ${doy(d) + 1} 頁</span></div>
   </article>`;
 }
-// 角色區：依當天語錄挑動畫（ANIM 沒載入時退回靜態圖）
+// 角色區：依當天語錄挑一段小劇場（ANIM 沒載入時退回靜態圖）
 function artHTML(e, d) {
   if (typeof ANIM === 'undefined') return `<div class="art" aria-hidden="true">${DRESS.svg(e.cat, d, e.c)}</div>`;
-  const a = ANIM.act(e.text);
-  return `<div class="art" aria-hidden="true" data-act="${a}" style="--b:b-${ANIM.BODY[a]}">${DRESS.svg(e.cat, d, e.c, { fx: ANIM.fx(a, e.cat) })}</div>`;
+  return `<div class="art" aria-hidden="true" data-act="${ANIM.act(e.text)}" data-cat="${e.cat}" data-text="${esc(e.text)}">${DRESS.svg(e.cat, d, e.c, { anim: true })}</div>`;
 }
-// 播放動畫：enter＝撕開時的登場
+// enter＝撕開時：角色先跳出來登場，再演完整劇情；否則直接演
 function playArt(enter) {
   const art = sheets.querySelector('.page.top .art');
-  if (!art || !art.dataset.act || busy) return;
-  art.classList.remove('play', 'enter');
-  void art.offsetWidth;
-  if (enter) {
-    art.classList.add('enter');
-    setTimeout(() => { art.classList.remove('enter'); void art.offsetWidth; art.classList.add('play'); }, 650);
-  } else art.classList.add('play');
-  clearTimeout(playArt.t);
-  playArt.t = setTimeout(() => art.classList.remove('play'), enter ? 3400 : 2700);
+  if (!art || !art.dataset.act || busy || typeof ANIM === 'undefined') return;
+  if (!enter) return ANIM.play(art);
+  const mc = art.querySelector('.mc');
+  if (mc && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    mc.animate([{ transform: 'translateY(40px) scale(.2)' }, { transform: 'translateY(-8px) scale(1.06)', offset: .7 }, { transform: 'none' }], { duration: 650, easing: 'ease-out' });
+  }
+  setTimeout(() => ANIM.play(art), 700);
 }
-// 之後每 7 秒動一下（畫面在背景時不動）
-setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]')) playArt(false); }, 7000);
+// 平常每 9 秒做個小動作（完整劇情只在撕開時和點一下時演）
+setInterval(() => {
+  if (document.hidden || document.querySelector('dialog[open]') || typeof ANIM === 'undefined') return;
+  ANIM.idle(sheets.querySelector('.page.top .art'));
+}, 9000);
 const blankHTML = () => `<article class="page blank"><b>明天見</b><span>明天的一撕，明天再撕</span></article>`;
 
 function setColors(d) {
@@ -178,7 +178,7 @@ function render(anim) {
   $('tear').textContent = isToday ? '撕！' : (unseen && +view === +add(today, -1) ? '撕掉昨天' : '撕掉這頁');
   bindDrag(sheets.querySelector('.page.top'));
   renderCards(false);
-  setTimeout(() => playArt(render.enter), render.enter ? 0 : 500);
+  if (render.enter) setTimeout(() => playArt(true), 0);
   render.enter = false;
 }
 

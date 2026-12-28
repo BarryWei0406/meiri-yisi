@@ -179,7 +179,7 @@ const DRESS = (() => {
   }
 
   // 組成完整 SVG（App 用）
-  // opts.fx：加上動畫用的分組（bgl 背景、mc 角色本體＋配件、fx 特效）
+  // opts.anim：加上動畫用的分組（bgl 背景、pb 後方道具、mc 角色本體＋配件、pf 前方道具）
   function svg(cat, d, tint, opts) {
     const body = (typeof MASCOT_BODY !== 'undefined') ? MASCOT_BODY[cat] : '';
     const layers = layout(cat, d);
@@ -189,9 +189,9 @@ const DRESS = (() => {
       const [x, y, w, h] = l.rect.map(v => v.toFixed(2));
       return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${PARTS[l.part].vb.join(' ')}" overflow="visible">${PARTS[l.part].svg}</svg>`;
     };
-    if (opts && opts.fx) {
+    if (opts && opts.anim) {
       const b = layers.findIndex(l => l.type === 'body');
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" overflow="visible"><g class="bgl">${layers.slice(0, b).map(draw).join('')}</g><g class="mc">${layers.slice(b).map(draw).join('')}</g>${opts.fx}</svg>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" overflow="visible"><g class="bgl">${layers.slice(0, b).map(draw).join('')}</g><g class="pb"></g><g class="mc">${layers.slice(b).map(draw).join('')}</g><g class="pf"></g></svg>`;
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${layers.map(draw).join('')}</svg>`;
   }
