@@ -2,7 +2,7 @@
 """每日一撕：從 GoatCounter 讀數據，印出某一天（台灣時間）的摘要 JSON。
 用法：python3 tools/goat_report.py [YYYY-MM-DD] [--since YYYY-MM-DD]
 API 金鑰由執行環境的網路代理自動帶入，程式裡不放任何金鑰。"""
-import json, sys, urllib.request, urllib.parse, datetime as dt
+import json, sys, urllib.request, urllib.error, urllib.parse, datetime as dt
 
 BASE = 'https://yv002266.goatcounter.com/api/v0'
 TZ = dt.timezone(dt.timedelta(hours=8))
@@ -10,8 +10,13 @@ TZ = dt.timezone(dt.timedelta(hours=8))
 def get(path, **q):
     url = f'{BASE}/{path}?' + urllib.parse.urlencode(q)
     req = urllib.request.Request(url, headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    for i in range(4):  # 剛開機時代理可能還沒帶上金鑰，第一次會 404/401，稍等重試
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (401, 403, 404) or i == 3: raise
+            __import__('time').sleep(15)
 
 def rng(d0, d1):
     a = dt.datetime.combine(d0, dt.time(), TZ).astimezone(dt.timezone.utc)
